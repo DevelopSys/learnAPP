@@ -2,8 +2,8 @@
   "$schema": "https://amplifygen3.aws/v0.1.0/schema.json",
   "name": "learnapp",
   "deploy": {
-    "install": "git clone https://github.com/flutter/flutter.git -b stable --depth 1 /tmp/flutter && export PATH=\"$PATH:/tmp/flutter/bin\" && flutter pub get",
-    "build": "export PATH=\"$PATH:/tmp/flutter/bin\" && flutter build web --release",
+    "install": "apt-get install -y unzip && git clone https://github.com/flutter/flutter.git -b stable --depth 1 /tmp/flutter && export PATH=\"$PATH:/tmp/flutter/bin\" && flutter pub get --allow-root",
+    "build": "export PATH=\"$PATH:/tmp/flutter/bin\" && flutter build web --release --allow-root",
     "output_directory": "build/web"
   }
 }
