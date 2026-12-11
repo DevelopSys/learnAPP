@@ -3,7 +3,7 @@
   "name": "learnapp",
   "deploy": {
     "install": "yum install -y git xz unzip which findutils && git clone https://github.com/flutter/flutter.git -b 3.50.3 --depth 1 /tmp/flutter && export PATH=\"$PATH:/tmp/flutter/bin\" && flutter config --no-analytics && flutter precache --web && flutter pub get",
-    "build": "export PATH=\"$PATH:/tmp/flutter/bin\" && flutter build web --release --renderer canvaskit",
+    "build": "export PATH=\"$PATH:/tmp/flutter/bin\" && flutter build web --release",
     "output_directory": "build/web"
   }
 }
