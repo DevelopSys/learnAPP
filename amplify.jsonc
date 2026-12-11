@@ -2,7 +2,7 @@
   "$schema": "https://amplifygen3.aws/v0.1.0/schema.json",
   "name": "learnapp",
   "deploy": {
-    "install": "yum install -y unzip && curl -Lo /tmp/flutter.zip https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.27.4-stable.zip && unzip -q /tmp/flutter.zip -d /tmp && export PATH=\"$PATH:/tmp/flutter/bin\" && flutter pub get --allow-root",
+    "install": "yum install -y unzip xz && curl -Lo /tmp/flutter.tar.xz https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_3.27.4-stable.tar.xz && tar xf /tmp/flutter.tar.xz -C /tmp && export PATH=\"$PATH:/tmp/flutter/bin\" && flutter pub get --allow-root",
     "build": "export PATH=\"$PATH:/tmp/flutter/bin\" && flutter build web --release --allow-root",
     "output_directory": "build/web"
   }
