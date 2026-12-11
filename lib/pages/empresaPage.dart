@@ -95,8 +95,11 @@ class CompanyItem {
 
 class EmpresasPage extends StatefulWidget {
   final String jwt;
+  final String rol;
 
-  const EmpresasPage({super.key, required this.jwt});
+
+  const EmpresasPage({super.key, required this.jwt, required this.rol});
+
 
   @override
   State<EmpresasPage> createState() => _EmpresasPageState();
@@ -107,11 +110,13 @@ class _EmpresasPageState extends State<EmpresasPage> {
   GlobalKey<ListadoEmpresasTabState>();
 
   void refrescarListado() {
+    
     listadoKey.currentState?.cargarEmpresas();
   }
 
   @override
   Widget build(BuildContext context) {
+
     return DefaultTabController(
       length: 2,
       child: Column(
@@ -140,6 +145,7 @@ class _EmpresasPageState extends State<EmpresasPage> {
                 ListadoEmpresasTab(
                   key: listadoKey,
                   jwt: widget.jwt,
+                  role: widget.rol,
                 ),
                 AgregarEmpresaTab(
                   jwt: widget.jwt,
@@ -156,8 +162,9 @@ class _EmpresasPageState extends State<EmpresasPage> {
 
 class ListadoEmpresasTab extends StatefulWidget {
   final String jwt;
+  final String role;
 
-  const ListadoEmpresasTab({super.key, required this.jwt});
+  const ListadoEmpresasTab({super.key, required this.jwt, required this.role});
 
   @override
   State<ListadoEmpresasTab> createState() => ListadoEmpresasTabState();
@@ -171,6 +178,7 @@ class ListadoEmpresasTabState extends State<ListadoEmpresasTab> {
   void initState() {
     super.initState();
     cargarEmpresas();
+
   }
 
   Future<void> cargarEmpresas() async {
@@ -563,8 +571,8 @@ class ListadoEmpresasTabState extends State<ListadoEmpresasTab> {
         'activity': actividadController.text.trim(),
         'street': calleController.text.trim(),
         'postalCode': cpController.text.trim(),
-        'city': provinciaController.text.trim(),
-        'province': localidadController.text.trim(),
+        'city': localidadController.text.trim(),
+        'province': provinciaController.text.trim(),
         'country': paisController.text.trim(),
         'phone': telefonoController.text.trim(),
         'representatives': representantes.map((rep) {
@@ -624,6 +632,77 @@ class ListadoEmpresasTabState extends State<ListadoEmpresasTab> {
       for (final rep in representantes) {
         rep.dispose();
       }
+    }
+  }
+
+  Future<void> eliminarEmpresa(CompanyItem empresa) async {
+    final confirmado = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Eliminar empresa'),
+        content: Text(
+          '¿Seguro que quieres eliminar "${empresa.legalName}"?\n\n'
+              'Se borrarán también sus prácticas, tutores, representantes '
+              'legales y convenio. Esta acción no se puede deshacer.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmado != true) return;
+
+    setState(() {
+      cargando = true;
+    });
+
+    try {
+      final response = await http.delete(
+        Uri.parse('${ApiConfig.companies}/${empresa.id}'),
+        headers: {'Authorization': 'Bearer ${widget.jwt}'},
+      );
+
+      if (!mounted) return;
+
+      if (response.statusCode == 204 || response.statusCode == 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Empresa eliminada correctamente'),
+            backgroundColor: accentColor,
+          ),
+        );
+        await cargarEmpresas();
+      } else {
+        setState(() {
+          cargando = false;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error al eliminar (${response.statusCode}): ${response.body}'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        cargando = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error de conexión: $e'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
     }
   }
 
@@ -736,15 +815,27 @@ class ListadoEmpresasTabState extends State<ListadoEmpresasTab> {
                                     onSelected: (value) {
                                       if (value == 'editar') {
                                         editarEmpresa(empresa);
+                                      } else if (value == 'eliminar') {
+                                        eliminarEmpresa(empresa);
                                       }
                                     },
-                                    itemBuilder: (context) => const [
+                                    itemBuilder: (context) =>  [
                                       PopupMenuItem<String>(
                                         value: 'editar',
                                         child: ListTile(
                                           contentPadding: EdgeInsets.zero,
                                           leading: Icon(Icons.edit_outlined),
                                           title: Text('Editar'),
+                                        ),
+                                      ),
+
+                                      PopupMenuItem<String>(
+                                        value: 'eliminar',
+                                        enabled: widget.role == "ADMIN",
+                                        child: ListTile(
+                                          contentPadding: EdgeInsets.zero,
+                                          leading: Icon(Icons.delete_outline, color: Colors.redAccent),
+                                          title: Text('Eliminar', style: TextStyle(color: Colors.redAccent)),
                                         ),
                                       ),
                                     ],
@@ -1031,8 +1122,8 @@ class _AgregarEmpresaTabState extends State<AgregarEmpresaTab> {
         'activity': actividadController.text.trim(),
         'street': calleController.text.trim(),
         'postalCode': cpController.text.trim(),
-        'city': provinciaController.text.trim(),
-        'province': localidadController.text.trim(),
+        'city': localidadController.text.trim(),
+        'province': provinciaController.text.trim(),
         'country': paisController.text.trim(),
         'phone': telefonoController.text.trim(),
         'representatives': representantes.map((representante) {

@@ -14,6 +14,7 @@ import 'package:learnapp/pages/alumnosPage.dart'
 
 import 'package:learnapp/pages/empresaPage.dart'
     hide ApiConfig;
+import 'package:learnapp/pages/enviosPage.dart';
 
 import 'package:learnapp/pages/loginPage.dart';
 
@@ -22,6 +23,7 @@ import 'package:learnapp/pages/practicasPage.dart'
 
 import 'package:learnapp/pages/resultadosPage.dart'
     hide ApiConfig;
+
 
 import 'package:learnapp/pages/settingsPage.dart'
     hide ApiConfig;
@@ -114,7 +116,7 @@ class _MainPageState extends State<Maindashboard> {
 
       print('STATUS /me: ${meResponse.statusCode}');
       print('BODY /me: ${meResponse.body}');
-      print('=== TOKEN RECIBIDA: $token');
+      // print('=== TOKEN RECIBIDA: $token');
 
 
 
@@ -253,7 +255,7 @@ class _MainPageState extends State<Maindashboard> {
         _DrawerItem(
           title: 'Empresas',
           icon: Icons.business,
-          pageBuilder: (_) => EmpresasPage(jwt: jwt),
+          pageBuilder: (_) => EmpresasPage(jwt: jwt, rol: role,),
         ),
         _DrawerItem(
           title: 'Tutores',
@@ -270,6 +272,11 @@ class _MainPageState extends State<Maindashboard> {
           icon: Icons.description,
           pageBuilder: (_) => AnexosEmpresasPage(jwt: jwt),
         ),
+        _DrawerItem(
+          title: 'Envios',
+          icon: Icons.send,
+          pageBuilder: (_) => EnviosEmpresasPage(jwt: jwt),
+        ),
       ]);
     }
 
@@ -283,7 +290,12 @@ class _MainPageState extends State<Maindashboard> {
         _DrawerItem(
           title: 'Empresas',
           icon: Icons.business,
-          pageBuilder: (_) => EmpresasPage(jwt: jwt),
+          pageBuilder: (_) => EmpresasPage(jwt: jwt, rol: role,),
+        ),
+        _DrawerItem(
+          title: 'Tutores',
+          icon: Icons.business,
+          pageBuilder: (_) => TutoresPage(jwt: jwt),
         ),
         _DrawerItem(
           title: 'Resultados',
@@ -299,6 +311,11 @@ class _MainPageState extends State<Maindashboard> {
           title: 'Anexos',
           icon: Icons.description,
           pageBuilder: (_) => AnexosEmpresasPage(jwt: jwt),
+        ),
+        _DrawerItem(
+          title: 'Envios',
+          icon: Icons.send,
+          pageBuilder: (_) => EnviosEmpresasPage(jwt: jwt),
         ),
       ]);
     }

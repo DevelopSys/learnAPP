@@ -1038,6 +1038,17 @@ class _AgregarResultadoTabState extends State<AgregarResultadoTab> {
         }
 
   Future<void> subirCsvResultados() async {
+
+    if (cursoSeleccionado == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Selecciona primero el curso al que pertenecen los resultados'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+      return;
+    }
+
     try {
       setState(() {
         procesandoCsv = true;
@@ -1077,12 +1088,9 @@ class _AgregarResultadoTabState extends State<AgregarResultadoTab> {
 
       final request = http.MultipartRequest('POST', uri)
         ..headers['Authorization'] = 'Bearer ${widget.jwt}'
+        ..fields['courseId'] = cursoSeleccionado!.id.toString()
         ..files.add(
-          http.MultipartFile.fromBytes(
-            'file',
-            bytes,
-            filename: fileName,
-          ),
+          http.MultipartFile.fromBytes('file', bytes, filename: fileName),
         );
 
       final streamedResponse = await request.send();

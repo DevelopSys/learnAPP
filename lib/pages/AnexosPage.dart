@@ -207,11 +207,115 @@ class _AnexosConveniosTabState extends State<_AnexosConveniosTab> {
   List<AnexoCompanyItem> empresas = [];
   bool cargando = true;
   int? descargandoCompanyId;
+  int? guardandoFechaCompanyId;
 
   @override
   void initState() {
     super.initState();
     cargarEmpresas();
+  }
+
+  Future<void> modificarFechaFirma(AnexoCompanyItem empresa) async {
+    final agreementId = empresa.agreementId;
+
+    if (agreementId == null) {
+      _showError('La empresa no tiene convenio asociado');
+      return;
+    }
+
+    final fechaActual =
+        DateTime.tryParse(empresa.agreementDate) ?? DateTime.now();
+
+    final fechaInicial = DateTime(
+      fechaActual.year,
+      fechaActual.month,
+      fechaActual.day,
+    );
+
+    final fechaSeleccionada = await showDatePicker(
+      context: context,
+      initialDate: fechaInicial,
+      firstDate: DateTime(
+        fechaInicial.year < 1900 ? fechaInicial.year : 1900,
+      ),
+      lastDate: DateTime(
+        fechaInicial.year > 2100 ? fechaInicial.year : 2100,
+        12,
+        31,
+      ),
+      helpText: 'Selecciona la fecha de firma',
+      cancelText: 'Cancelar',
+      confirmText: 'Guardar',
+    );
+
+    if (!mounted || fechaSeleccionada == null) return;
+
+    final fechaIso =
+        '${fechaSeleccionada.year.toString().padLeft(4, '0')}-'
+        '${fechaSeleccionada.month.toString().padLeft(2, '0')}-'
+        '${fechaSeleccionada.day.toString().padLeft(2, '0')}';
+
+    setState(() {
+      guardandoFechaCompanyId = empresa.id;
+    });
+  print('${ApiConfig.agreements}/$agreementId/sign-date');
+    try {
+      final response = await http.post(
+        Uri.parse(
+          '${ApiConfig.agreements}/$agreementId/sign-date',
+        ),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer ${widget.jwt}',
+        },
+        body: jsonEncode({
+          'signDate': fechaIso,
+        }),
+      );
+
+      if (!mounted) return;
+
+      if (response.statusCode != 200) {
+        _showError(
+          'No se pudo actualizar la fecha de firma '
+              '(${response.statusCode})',
+        );
+
+        print(response.statusCode);
+        return;
+      }
+
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      final fechaGuardada = data['signDate'] as String;
+
+      setState(() {
+        empresas = empresas.map((item) {
+          if (item.agreementId != agreementId) {
+            return item;
+          }
+
+          return AnexoCompanyItem(
+            id: item.id,
+            legalName: item.legalName,
+            agreementNumber: item.agreementNumber,
+            agreementDate: fechaGuardada,
+            agreementId: item.agreementId,
+          );
+        }).toList();
+      });
+
+      _showSuccess('Fecha de firma actualizada correctamente');
+    } catch (e) {
+      if (!mounted) return;
+
+      _showError('Error al actualizar la fecha de firma: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          guardandoFechaCompanyId = null;
+        });
+      }
+    }
   }
 
   Future<void> cargarEmpresas() async {
@@ -251,8 +355,8 @@ class _AnexosConveniosTabState extends State<_AnexosConveniosTab> {
 
   void _showSuccess(String msg) {
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Documento descargado correctamente'),
+      SnackBar(
+        content: Text(msg),
         backgroundColor: accentColor,
       ),
     );
@@ -347,8 +451,7 @@ class _AnexosConveniosTabState extends State<_AnexosConveniosTab> {
       anchor.remove();
       web.URL.revokeObjectURL(downloadUrl);
 
-      _showSuccess('ok');
-    } else {
+      _showSuccess('Documento descargado correctamente');    } else {
       _showError(
         response.body.isNotEmpty
             ? 'Error al descargar archivo: ${response.body}'
@@ -483,12 +586,45 @@ class _AnexosConveniosTabState extends State<_AnexosConveniosTab> {
                                           ),
                                         ),
                                         const SizedBox(height: 4),
-                                        Text(
-                                          'Fecha: ${formatearFecha(empresa.agreementDate)}',
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            color: mutedTextColor(context),
-                                          ),
+                                        Wrap(
+                                          spacing: 8,
+                                          runSpacing: 4,
+                                          crossAxisAlignment: WrapCrossAlignment.center,
+                                          children: [
+                                            Text(
+                                              'Fecha de firma: '
+                                                  '${formatearFecha(empresa.agreementDate)}',
+                                              style: TextStyle(
+                                                fontSize: 13,
+                                                color: mutedTextColor(context),
+                                              ),
+                                            ),
+                                            if (guardandoFechaCompanyId == empresa.id)
+                                              const Padding(
+                                                padding: EdgeInsets.all(8),
+                                                child: SizedBox(
+                                                  width: 18,
+                                                  height: 18,
+                                                  child: CircularProgressIndicator(
+                                                    strokeWidth: 2,
+                                                    color: accentColor,
+                                                  ),
+                                                ),
+                                              )
+                                            else
+                                              IconButton(
+                                                tooltip: 'Modificar fecha de firma',
+                                                icon: const Icon(
+                                                  Icons.edit_calendar_outlined,
+                                                  color: accentColor,
+                                                  size: 20,
+                                                ),
+                                                onPressed: empresa.agreementId == null ||
+                                                    guardandoFechaCompanyId != null
+                                                    ? null
+                                                    : () => modificarFechaFirma(empresa),
+                                              ),
+                                          ],
                                         ),
                                       ],
                                     ),
